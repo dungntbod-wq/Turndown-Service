@@ -20,8 +20,7 @@ export default function Home() {
   ];
 
   const [rooms, setRooms] = useState(
-    roomList.map((room, index) => ({
-      id: index + 1,
+    roomList.map((room) => ({
       room,
       quantity: 0,
     }))
@@ -32,7 +31,7 @@ export default function Home() {
   ) {
     const files = e.target.files;
 
-    if (!files || files.length === 0) return;
+    if (!files?.length) return;
 
     setLoading(true);
 
@@ -47,115 +46,256 @@ export default function Home() {
       allText += "\n" + result.data.text;
     }
 
-    const updatedRooms = [...rooms];
+    setRooms((prev) =>
+      prev.map((room) => {
+        const regex = new RegExp(
+          `${room.room}\\D+(\\d+)`,
+          "i"
+        );
 
-    updatedRooms.forEach((room) => {
-      const regex = new RegExp(
-        `${room.room}\\D+(\\d+)`,
-        "i"
-      );
+        const match = allText.match(regex);
 
-      const match = allText.match(regex);
-
-      if (match) {
-        room.quantity = Number(match[1]);
-      }
-    });
-
-    setRooms(updatedRooms);
+        return match
+          ? {
+              ...room,
+              quantity: Number(match[1]),
+            }
+          : room;
+      })
+    );
 
     setLoading(false);
   }
 
+  function changeQty(
+    roomNumber: string,
+    delta: number
+  ) {
+    setRooms((prev) =>
+      prev.map((room) =>
+        room.room === roomNumber
+          ? {
+              ...room,
+              quantity: Math.max(
+                0,
+                room.quantity + delta
+              ),
+            }
+          : room
+      )
+    );
+  }
+
+  function setQty(
+    roomNumber: string,
+    value: string
+  ) {
+    setRooms((prev) =>
+      prev.map((room) =>
+        room.room === roomNumber
+          ? {
+              ...room,
+              quantity:
+                Number(value) || 0,
+            }
+          : room
+      )
+    );
+  }
+
+  const totalGuests = rooms.reduce(
+    (sum, room) => sum + room.quantity,
+    0
+  );
+
   return (
-    <main className="min-h-screen bg-[#f3f4f6] p-2">
+    <main className="min-h-screen bg-[#F5F1EA] p-4">
 
-      <div className="max-w-sm mx-auto bg-white rounded-xl shadow-md p-3">
+      <div className="max-w-7xl mx-auto">
 
-        <div className="flex items-center justify-between mb-2">
+        {/* HEADER */}
 
-          <div>
-            <h1 className="text-lg font-bold leading-none">
-              Room Manager
-            </h1>
+        <div className="bg-[#FFFDF9] border border-[#D8CFC2] rounded-3xl p-5 mb-4">
 
-            <p className="text-[11px] text-gray-500 mt-1">
-              OCR Auto Update
-            </p>
+          <div className="flex justify-between items-center">
+
+            <div>
+
+              <h1 className="text-4xl text-[#3A2E25] font-serif">
+                Turndown Service
+              </h1>
+
+              <p className="text-xs tracking-[0.35em] uppercase text-[#A08A6A] mt-2">
+                JA COSMO HOTEL & SPA
+              </p>
+
+            </div>
+
+            <div className="flex items-center gap-6">
+
+              <div className="text-right">
+
+                <div className="text-xs uppercase tracking-widest text-[#8B7D6B]">
+                  Total Guests
+                </div>
+
+                <div className="text-5xl font-light text-[#6B4F3A]">
+                  {totalGuests}
+                </div>
+
+              </div>
+
+              <label className="cursor-pointer bg-[#3A2E25] hover:bg-[#2B211A] text-white px-5 py-3 rounded-2xl transition">
+
+                Upload
+
+                <input
+                  type="file"
+                  multiple
+                  onChange={handleUpload}
+                  className="hidden"
+                />
+
+              </label>
+
+            </div>
+
           </div>
 
-          <label className="bg-black text-white text-xs px-3 py-2 rounded-lg cursor-pointer hover:bg-gray-800 transition font-medium">
-            Add
+          {loading && (
+            <div className="mt-4 bg-[#EFE7DC] text-[#6B4F3A] px-4 py-3 rounded-xl">
+              Reading images...
+            </div>
+          )}
 
-            <input
-              type="file"
-              multiple
-              onChange={handleUpload}
-              className="hidden"
-            />
-          </label>
         </div>
 
-        {loading && (
-          <div className="mb-2 bg-blue-100 text-blue-700 px-2 py-1 rounded-md text-xs font-medium">
-            Reading...
-          </div>
-        )}
+        {/* ROOMS */}
 
-        <div className="overflow-hidden rounded-lg border border-gray-200">
+        <div className="grid grid-cols-7 gap-3">
 
-          <table className="w-full">
+          {rooms.map((room) => (
 
-            <thead className="bg-black text-white">
+            <div
+              key={room.room}
+              className="
+                bg-[#FFFDF9]
+                border
+                border-[#D8CFC2]
+                rounded-2xl
+                p-3
+              "
+            >
 
-              <tr>
-                <th className="text-left px-3 py-2 text-xs font-semibold w-[45px]">
-                  STT
-                </th>
+              <div className="text-center">
 
-                <th className="text-left px-3 py-2 text-xs font-semibold">
+                <div className="text-[10px] uppercase tracking-[0.25em] text-[#A08A6A]">
                   Room
-                </th>
+                </div>
 
-                <th className="text-left px-3 py-2 text-xs font-semibold">
-                  Qty
-                </th>
-              </tr>
+                <div className="text-2xl font-bold text-[#3A2E25]">
+                  {room.room}
+                </div>
 
-            </thead>
+              </div>
 
-            <tbody>
+              <div className="my-3">
 
-              {rooms.map((room, index) => (
-                <tr
-                  key={room.id}
-                  className={`border-b border-gray-100 ${
-                    index % 2 === 0
-                      ? "bg-white"
-                      : "bg-gray-50"
-                  }`}
+                <div
+                  className={`
+                    w-full
+                    py-3
+                    rounded-xl
+                    text-center
+                    font-black
+                    text-5xl
+                    leading-none
+                    ${
+                      room.quantity > 0
+                        ? "bg-[#3A2E25] text-white"
+                        : "bg-[#E8E0D5] text-[#3A2E25]"
+                    }
+                  `}
                 >
-                  <td className="px-3 py-2 text-xs text-gray-600 font-medium">
-                    {room.id}
-                  </td>
+                  {room.quantity}
+                </div>
 
-                  <td className="px-3 py-2 text-sm font-bold text-black">
-                    {room.room}
-                  </td>
+              </div>
 
-                  <td className="px-3 py-2">
-                    <div className="inline-flex items-center justify-center min-w-[32px] h-[24px] rounded-md bg-black text-white text-xs font-bold px-2">
-                      {room.quantity}
-                    </div>
-                  </td>
-                </tr>
-              ))}
+              <div className="flex justify-center items-center gap-1">
 
-            </tbody>
+                <button
+                  onClick={() =>
+                    changeQty(
+                      room.room,
+                      -1
+                    )
+                  }
+                  className="
+                    w-8
+                    h-8
+                    rounded-lg
+                    bg-[#E8E0D5]
+                    hover:bg-[#DCD2C4]
+                    text-[#3A2E25]
+                    font-bold
+                  "
+                >
+                  −
+                </button>
 
-          </table>
+                <input
+                  type="number"
+                  value={room.quantity}
+                  onChange={(e) =>
+                    setQty(
+                      room.room,
+                      e.target.value
+                    )
+                  }
+                  className="
+                    w-14
+                    text-center
+                    border
+                    border-[#D8CFC2]
+                    rounded-lg
+                    py-1
+                    bg-white
+                    text-[#3A2E25]
+                    font-semibold
+                  "
+                />
+
+                <button
+                  onClick={() =>
+                    changeQty(
+                      room.room,
+                      1
+                    )
+                  }
+                  className="
+                    w-8
+                    h-8
+                    rounded-lg
+                    bg-[#6B4F3A]
+                    hover:bg-[#5A4330]
+                    text-white
+                    font-bold
+                  "
+                >
+                  +
+                </button>
+
+              </div>
+
+            </div>
+
+          ))}
+
         </div>
+
       </div>
+
     </main>
   );
 }
